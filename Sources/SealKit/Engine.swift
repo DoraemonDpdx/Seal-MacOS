@@ -12,7 +12,8 @@ public struct Tools: Sendable, Equatable {
     ]
 
     /// yt-dlp is taken from the custom path, then the copy Seal manages, then the system.
-    public static func locate(customYtdlp: String = "", managed: URL? = nil,
+    /// ffmpeg is taken from the system, then the copy Seal installed.
+    public static func locate(customYtdlp: String = "", managed: URL? = nil, managedFFmpeg: URL? = nil,
                               searchPath: [String] = standardPath) -> Tools {
         func find(_ name: String) -> URL? {
             searchPath.map { URL(filePath: $0).appending(path: name) }
@@ -23,7 +24,11 @@ public struct Tools: Sendable, Equatable {
         if !customYtdlp.isEmpty, FileManager.default.isExecutableFile(atPath: customYtdlp) {
             ytdlp = URL(filePath: customYtdlp)
         }
-        return Tools(ytdlp: ytdlp, ffmpeg: find("ffmpeg"), aria2c: find("aria2c"), searchPath: searchPath)
+        var ffmpeg = find("ffmpeg")
+        if ffmpeg == nil, let managedFFmpeg, FileManager.default.isExecutableFile(atPath: managedFFmpeg.path) {
+            ffmpeg = managedFFmpeg
+        }
+        return Tools(ytdlp: ytdlp, ffmpeg: ffmpeg, aria2c: find("aria2c"), searchPath: searchPath)
     }
 }
 

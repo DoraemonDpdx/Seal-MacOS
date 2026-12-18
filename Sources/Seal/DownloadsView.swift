@@ -16,9 +16,7 @@ struct DownloadsView: View {
             }
             linkBar
             if model.tools.ffmpeg == nil {
-                Label("ffmpeg is not installed, so merging and audio conversion will fail. Run “brew install ffmpeg”.",
-                      systemImage: "exclamationmark.triangle")
-                    .font(.callout).card(radius: 12, padding: 10).padding(.horizontal, 20).padding(.top, 8)
+                FFmpegStatus().card(radius: 14, padding: 12).padding(.horizontal, 20)
             }
             if model.queue.isEmpty {
                 EmptyState(title: "Ready When You Are", symbol: "arrow.down.to.line",

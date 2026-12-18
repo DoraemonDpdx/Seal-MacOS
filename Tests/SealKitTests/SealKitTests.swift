@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import SealKit
@@ -120,4 +121,39 @@ import Testing
     #expect(text.contains(Browser.chromiumExtensionID))
     #expect(!text.contains("*"))
     #expect(BrowserRequest.frame(Data("{}".utf8)) == Data([2, 0, 0, 0, 123, 125]))
+}
+
+@Test func ffmpegInstallsOnlyWhatMatchesItsChecksum() async throws {
+    let files = FileManager.default
+    let root = files.temporaryDirectory.appending(path: "seal-test-\(UUID().uuidString)")
+    try files.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? files.removeItem(at: root) }
+    let source = root.appending(path: "ffmpeg"), zip = root.appending(path: "ffmpeg.zip")
+    try "tool".write(to: source, atomically: true, encoding: .utf8)
+    let ditto = try Process.run(URL(filePath: "/usr/bin/ditto"), arguments: ["-c", "-k", source.path, zip.path])
+    ditto.waitUntilExit()
+    let digest = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
+    let installer = FFmpegInstaller(folder: root.appending(path: "bin"))
+
+    await #expect(throws: EngineError.self) {
+        try await installer.install([.init(name: "ffmpeg", url: zip, sha256: String(repeating: "0", count: 64))])
+    }
+    #expect(!files.fileExists(atPath: installer.binary.path))
+
+    try await installer.install([.init(name: "ffmpeg", url: zip, sha256: digest)])
+    #expect(files.isExecutableFile(atPath: installer.binary.path))
+    let tools = Tools.locate(managedFFmpeg: installer.binary, searchPath: [])
+    #expect(tools.ffmpeg == installer.binary)
+}
+
+/// Downloads the real pinned builds, so it only runs when `SEAL_E2E_FFMPEG` names a folder to install into.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["SEAL_E2E_FFMPEG"] != nil))
+func installsThePublishedFFmpeg() async throws {
+    let folder = URL(filePath: ProcessInfo.processInfo.environment["SEAL_E2E_FFMPEG"]!)
+    try await FFmpegInstaller(folder: folder).install()
+    for package in FFmpegInstaller.packages {
+        let tool = ToolProcess(executable: folder.appending(path: package.name), arguments: ["-version"], searchPath: [])
+        let status = try await tool.run(onLine: { _, _ in })
+        #expect(status == 0)
+    }
 }

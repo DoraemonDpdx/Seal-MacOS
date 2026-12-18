@@ -113,6 +113,8 @@ final class AppModel {
     var ytdlpVersion = ""
     var updateMessage = ""
     var updating = false
+    var installingFFmpeg = false
+    var ffmpegMessage = ""
 
     var section = Page.downloads
     var draftLink = ""
@@ -193,8 +195,23 @@ final class AppModel {
 
     // MARK: yt-dlp
 
+    var ffmpeg: FFmpegInstaller { FFmpegInstaller(folder: Self.support.appending(path: "bin")) }
+
+    func installFFmpeg() async {
+        guard !installingFFmpeg else { return }
+        installingFFmpeg = true
+        ffmpegMessage = ""
+        defer { installingFFmpeg = false }
+        do {
+            try await ffmpeg.install()
+            refreshTools()
+        } catch {
+            ffmpegMessage = error.localizedDescription
+        }
+    }
+
     func refreshTools() {
-        tools = Tools.locate(customYtdlp: customYtdlp, managed: managed.binary)
+        tools = Tools.locate(customYtdlp: customYtdlp, managed: managed.binary, managedFFmpeg: ffmpeg.binary)
         Task { await readVersion() }
     }
 

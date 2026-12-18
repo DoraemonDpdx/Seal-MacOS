@@ -69,6 +69,7 @@ struct SettingsView: View {
             Toggle("When a download fails", isOn: $model.notifyFailed)
             Toggle("Play a sound", isOn: $model.notificationSound)
         }
+        section("ffmpeg") { FFmpegStatus() }
         section("yt-dlp") {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -202,5 +203,35 @@ struct SettingsView: View {
 extension Text {
     func caption() -> some View {
         font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Whether ffmpeg is there, with a button to get it when it isn't.
+struct FFmpegStatus: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.tools.ffmpeg == nil ? "ffmpeg is not installed" : "ffmpeg is ready")
+                    Text(model.tools.ffmpeg.map { ($0.path as NSString).abbreviatingWithTildeInPath }
+                         ?? "Needed to merge video with audio and to convert formats.").caption()
+                }
+                Spacer()
+                if model.installingFFmpeg { ProgressView().controlSize(.small) }
+                if model.tools.ffmpeg == nil {
+                    Button(model.installingFFmpeg ? "Installing…" : "Install ffmpeg") {
+                        Task { await model.installFFmpeg() }
+                    }
+                    .buttonStyle(.pillProminent)
+                    .disabled(model.installingFFmpeg)
+                }
+            }
+            if model.tools.ffmpeg == nil {
+                Text("Downloads version \(FFmpegInstaller.version) (about 57 MB) from ffmpeg.martin-riedl.de and checks it before installing.").caption()
+            }
+            if !model.ffmpegMessage.isEmpty { Text(model.ffmpegMessage).font(.caption).foregroundStyle(.red) }
+        }
     }
 }
