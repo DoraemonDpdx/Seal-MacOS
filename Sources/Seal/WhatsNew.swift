@@ -15,21 +15,15 @@ struct ReleaseNote {
     let features: [Feature]
 
     static let latest = ReleaseNote(
-        id: "0.2.0",
-        intro: "A new Liquid Glass design, quick downloads and a history worth keeping.",
+        id: "0.3.0",
+        intro: "Seal now lives in your browser and in more share menus.",
         features: [
-            .init(symbol: "drop.halffull", title: "Liquid Glass Throughout",
-                  text: "A new design with glass switches, sliders and controls, in light and dark."),
-            .init(symbol: "square.and.arrow.up", title: "Share to Seal",
-                  text: "Send a page from the share or Services menu, pick your options and download."),
-            .init(symbol: "slider.horizontal.3", title: "Every Download, Your Way",
-                  text: "Choose streams, subtitles, folder, speed, cookies and more for each one."),
-            .init(symbol: "clock.arrow.circlepath", title: "History",
-                  text: "Links, thumbnails and files, filtered by where they came from."),
-            .init(symbol: "shippingbox", title: "yt-dlp Built In",
-                  text: "Nothing extra to install for it, and you can update it from Settings."),
-            .init(symbol: "bell.badge", title: "Notifications",
-                  text: "Know when a download finishes, and jump to the file."),
+            .init(symbol: "puzzlepiece.extension", title: "Browser Extensions",
+                  text: "For Safari, Chrome and other Chromium browsers, and Firefox."),
+            .init(symbol: "number.circle", title: "Videos at a Glance",
+                  text: "The Seal button shows how many videos are on the page. Click it to download."),
+            .init(symbol: "square.and.arrow.up", title: "Share From More Places",
+                  text: "Seal is offered whenever something is shared, and picks out the link."),
         ])
 
     static let seenKey = "seenReleaseNote"

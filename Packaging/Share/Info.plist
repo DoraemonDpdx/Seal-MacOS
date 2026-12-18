@@ -7,8 +7,8 @@
     <key>CFBundleIdentifier</key><string>com.doraemondpdx.seal-macos.share</string>
     <key>CFBundleExecutable</key><string>SealShare</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSExtension</key>
     <dict>
@@ -16,12 +16,8 @@
         <key>NSExtensionPrincipalClass</key><string>ShareViewController</string>
         <key>NSExtensionAttributes</key>
         <dict>
-            <key>NSExtensionActivationRule</key>
-            <dict>
-                <key>NSExtensionActivationSupportsWebURLWithMaxCount</key><integer>1</integer>
-                <key>NSExtensionActivationSupportsWebPageWithMaxCount</key><integer>1</integer>
-                <key>NSExtensionActivationSupportsText</key><true/>
-            </dict>
+            <!-- Offered for anything shared; the link is picked out of it. -->
+            <key>NSExtensionActivationRule</key><string>TRUEPREDICATE</string>
         </dict>
     </dict>
 </dict>

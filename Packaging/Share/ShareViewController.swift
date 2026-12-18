@@ -10,27 +10,49 @@ final class ShareViewController: NSViewController {
         super.viewDidAppear()
         let items = extensionContext?.inputItems as? [NSExtensionItem] ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
-        let text = items.compactMap { $0.attributedContentText?.string }.joined(separator: " ")
-
-        if let provider = providers.first(where: { $0.canLoadObject(ofClass: URL.self) }) {
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                DispatchQueue.main.async { self.send(url?.absoluteString ?? text) }
+        let text = items.compactMap { $0.attributedContentText?.string }
+        Task { @MainActor in
+            var found = text
+            for provider in providers {
+                if provider.canLoadObject(ofClass: URL.self), let url = await load(URL.self, from: provider) {
+                    found.insert(url.absoluteString, at: 0)
+                }
+                if provider.canLoadObject(ofClass: String.self), let string = await load(String.self, from: provider) {
+                    found.append(string)
+                }
             }
-        } else if let provider = providers.first(where: { $0.canLoadObject(ofClass: String.self) }) {
-            _ = provider.loadObject(ofClass: String.self) { value, _ in
-                DispatchQueue.main.async { self.send(value ?? text) }
-            }
-        } else {
-            send(text)
+            send(found.lazy.compactMap(Self.webLink).first)
         }
     }
 
-    private func send(_ link: String) {
+    private func load<T: _ObjectiveCBridgeable>(_ type: T.Type, from provider: NSItemProvider) async -> T?
+    where T._ObjectiveCType: NSItemProviderReading {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: type) { value, _ in continuation.resume(returning: value) }
+        }
+    }
+
+    /// The first web address in a piece of text, such as a chat message.
+    private static func webLink(in text: String) -> String? {
+        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        let matches = detector?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []
+        return matches.compactMap(\.url).first { $0.scheme == "http" || $0.scheme == "https" }?.absoluteString
+    }
+
+    private func send(_ link: String?) {
+        guard let link else {
+            let alert = NSAlert()
+            alert.messageText = "No link to download"
+            alert.informativeText = "Seal downloads from web links, and there wasn't one in what you shared."
+            alert.runModal()
+            extensionContext?.completeRequest(returningItems: nil)
+            return
+        }
         var components = URLComponents()
         components.scheme = "seal"
         components.host = "download"
         components.queryItems = [URLQueryItem(name: "url", value: link)]
-        if !link.isEmpty, let url = components.url { NSWorkspace.shared.open(url) }
+        if let url = components.url { NSWorkspace.shared.open(url) }
         extensionContext?.completeRequest(returningItems: nil)
     }
 }

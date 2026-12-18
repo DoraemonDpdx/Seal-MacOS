@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --ink: #1d1d1f; --soft: #6e6e73; --accent: #0a84ff;
+  --base: #e9eaee; --glow-a: #b9d6ff; --glow-b: #e8d8ff;
+  --glass: rgba(255, 255, 255, .52); --edge: rgba(255, 255, 255, .9); --track: rgba(0, 0, 0, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f5f5f7; --soft: #a1a1a6;
+    --base: #1c1c1e; --glow-a: #17324f; --glow-b: #2d2346;
+    --glass: rgba(255, 255, 255, .08); --edge: rgba(255, 255, 255, .20); --track: rgba(255, 255, 255, .18);
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  width: 320px; padding: 14px; color: var(--ink);
+  font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(220px 180px at 0% 0%, var(--glow-a), transparent 70%),
+    radial-gradient(260px 220px at 100% 100%, var(--glow-b), transparent 70%),
+    var(--base);
+}
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+header img { width: 26px; height: 26px; }
+h1 { font-size: 16px; flex: 1; }
+#found { color: var(--soft); font-size: 12px; }
+main { display: grid; gap: 10px; }
+
+/* Glass: a blurred, saturated pane with a bright rim that catches the light from the top left. */
+.pane, .segments, button.secondary {
+  background: var(--glass);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 .5px var(--edge), 0 6px 18px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+.pane { border-radius: 16px; padding: 10px 12px; }
+.preview { display: flex; gap: 10px; align-items: center; }
+.preview img { width: 92px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; }
+.preview p {
+  font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
+label { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
+#sources label { justify-content: flex-start; gap: 8px; }
+#sources span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.segments { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 99px; }
+.segments button { position: relative; border: 0; background: none; color: var(--ink); height: 26px; font: inherit; font-weight: 600; }
+.segments button[aria-checked="true"] { color: #000; }
+.pill {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 99px;
+  background: rgba(255, 255, 255, .95); box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+  transition: transform .32s cubic-bezier(.3, 1.35, .5, 1);
+}
+.segments.audio .pill { transform: translateX(100%); }
+
+select {
+  appearance: none; border: 0; border-radius: 99px; height: 26px; padding: 0 12px;
+  background: var(--track); color: var(--ink); font: inherit;
+}
+input[type="checkbox"] {
+  appearance: none; width: 44px; height: 26px; border-radius: 99px; background: var(--track);
+  position: relative; transition: background .25s; cursor: pointer;
+}
+input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 20px; border-radius: 99px;
+  background: #fff; box-shadow: 0 1.5px 5px rgba(0, 0, 0, .3), inset 0 0 0 .5px rgba(0, 0, 0, .06);
+  transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), width .2s;
+}
+input[type="checkbox"]:checked { background: var(--accent); }
+input[type="checkbox"]:checked::after { transform: translateX(12px); }
+input[type="checkbox"]:active::after { width: 30px; }
+input[type="checkbox"]:checked:active::after { transform: translateX(8px); }
+
+button { cursor: pointer; }
+button.primary, button.secondary {
+  height: 34px; border-radius: 99px; font: inherit; font-weight: 600; color: var(--ink);
+  transition: transform .2s cubic-bezier(.3, 1.4, .5, 1);
+}
+button.primary {
+  border: 0; color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent), var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 16px rgba(10, 132, 255, .35);
+}
+button:active { transform: scale(.96); }
+button:disabled { opacity: .5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#status { color: var(--soft); text-align: center; margin-top: 8px; }
+#status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .pane, .segments, button.secondary { background: var(--base); } }

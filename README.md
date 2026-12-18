@@ -22,7 +22,13 @@ Scripts/build-app.sh
 ```
 
 The first build downloads the official yt-dlp release and checks its SHA-256. The app is written to
-`dist/Seal.app`. It is signed ad hoc, so it is meant for the Mac that built it.
+`dist/Seal.app`; add `--install` to copy it to Applications. Without a certificate it is signed ad hoc, so it is meant for the Mac that built it.
+
+To make the installer disk image (needs Python 3.10 or later, and downloads `dmgbuild`):
+
+```bash
+Scripts/build-dmg.sh
+```
 
 ## Features
 
@@ -34,6 +40,16 @@ The first build downloads the official yt-dlp release and checks its SHA-256. Th
 - Netscape cookies by sign-in, import or paste
 - Proxy, aria2c, IPv4 and multi-threaded downloading
 - Download notifications
+- Browser extensions for Safari, Chromium browsers and Firefox
+
+## Browser extensions
+
+Install them from the first-run screen or Settings → Browsers. They are not published in any store, so:
+
+- Chrome and other Chromium browsers load the folder with Developer mode on.
+- Firefox loads it as a temporary add-on, which is removed when Firefox quits.
+- Safari lists it only if the app is signed with an Apple certificate (a free one from Xcode → Settings →
+  Accounts is enough; rebuild afterwards), or with Develop → Allow unsigned extensions turned on.
 
 ## Not ported
 

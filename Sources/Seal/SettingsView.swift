@@ -9,14 +9,14 @@ struct SettingsView: View {
     @State private var signingIn = false
     @State private var pastingCookies = false
 
-    private enum Pane: CaseIterable { case general, format, network, look }
+    private enum Pane: CaseIterable { case general, format, network, browsers, look }
 
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(title: "Settings") {
                 GlassSegments(selection: $pane, options: [
-                    (.general, "General"), (.format, "Format"), (.network, "Network"), (.look, "Look & Feel")])
-                .frame(width: 380)
+                    (.general, "General"), (.format, "Format"), (.network, "Network"), (.browsers, "Browsers"), (.look, "Look & Feel")])
+                .frame(width: 470)
             }
             ScrollView {
                 VStack(spacing: 14) {
@@ -24,6 +24,7 @@ struct SettingsView: View {
                     case .general: general
                     case .format: format
                     case .network: network
+                    case .browsers: section("Browser Extensions") { BrowserList() }
                     case .look: look
                     }
                 }

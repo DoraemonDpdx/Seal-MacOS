@@ -103,3 +103,21 @@ import Testing
     }
     try FileManager.default.removeItem(at: root)
 }
+
+@Test func browserRequestsOnlyCarrySafeChoices() throws {
+    let json = #"{"type":"download","url":"https://youtu.be/abc","audioOnly":true,"resolution":720,"proxy":"x"}"#
+    let request = try JSONDecoder().decode(BrowserRequest.self, from: Data(json.utf8))
+    let options = request.apply(to: DownloadOptions())
+    #expect(request.link == "https://youtu.be/abc")
+    #expect(options.audioOnly && options.resolution == .p720 && options.proxy.isEmpty)
+    #expect(BrowserRequest(type: "download", url: "--exec rm").link == nil)
+    #expect(BrowserRequest(type: "download", url: "file:///etc/passwd").link == nil)
+}
+
+@Test func onlySealsExtensionMayStartTheBridge() throws {
+    let chrome = try #require(Browser.all.first { $0.id == "com.google.Chrome" })
+    let text = String(decoding: try chrome.hostManifest(bridge: "/x/SealBridge"), as: UTF8.self)
+    #expect(text.contains(Browser.chromiumExtensionID))
+    #expect(!text.contains("*"))
+    #expect(BrowserRequest.frame(Data("{}".utf8)) == Data([2, 0, 0, 0, 123, 125]))
+}

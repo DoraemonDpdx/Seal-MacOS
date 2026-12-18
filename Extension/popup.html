@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="">
+    <h1>Seal</h1>
+    <span id="found"></span>
+  </header>
+
+  <p id="empty" class="pane" hidden>No video on this page yet. Start playing one, then open Seal again.</p>
+
+  <main id="main" hidden>
+    <section class="pane preview">
+      <img id="thumb" alt="" hidden>
+      <p id="title"></p>
+    </section>
+
+    <section class="pane" id="sources" hidden></section>
+
+    <div class="segments" role="radiogroup" aria-label="Type">
+      <span class="pill"></span>
+      <button type="button" role="radio" data-kind="video" aria-checked="true">Video</button>
+      <button type="button" role="radio" data-kind="audio" aria-checked="false">Audio</button>
+    </div>
+
+    <section class="pane">
+      <label id="qualityRow">Quality
+        <select id="resolution">
+          <option value="0">Best available</option><option value="2160">2160p</option>
+          <option value="1440">1440p</option><option value="1080">1080p</option>
+          <option value="720">720p</option><option value="480">480p</option><option value="360">360p</option>
+        </select>
+      </label>
+      <label>Subtitles <input type="checkbox" role="switch" id="subtitles"></label>
+      <label>Whole playlist <input type="checkbox" role="switch" id="playlist"></label>
+    </section>
+
+    <button type="button" id="download" class="primary">Download</button>
+    <button type="button" id="more" class="secondary">All options in Seal…</button>
+  </main>
+
+  <p id="status" role="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -4,7 +4,21 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(ReleaseNote.seenKey) private var seen = ""
+    @AppStorage("browsersOnboarded") private var onboarded = false
     @Namespace private var selection
+
+    private enum Welcome: Int, Identifiable {
+        case notes, browsers
+        var id: Int { rawValue }
+    }
+
+    private var welcome: Welcome? {
+        seen != ReleaseNote.latest.id ? .notes : onboarded ? nil : .browsers
+    }
+
+    private func dismissWelcome() {
+        if welcome == .notes { seen = ReleaseNote.latest.id } else { onboarded = true }
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -31,9 +45,13 @@ struct RootView: View {
                 .environment(model)
                 .toggleStyle(GlassSwitchStyle())
         }
-        .sheet(isPresented: Binding(get: { seen != ReleaseNote.latest.id },
-                                    set: { if !$0 { seen = ReleaseNote.latest.id } })) {
-            WhatsNewView(note: .latest) { seen = ReleaseNote.latest.id }
+        .sheet(item: Binding(get: { welcome }, set: { if $0 == nil { dismissWelcome() } })) { step in
+            switch step {
+            case .notes: WhatsNewView(note: .latest, done: dismissWelcome)
+            case .browsers:
+                BrowserOnboarding(done: dismissWelcome)
+                    .environment(model)
+            }
         }
         .dropDestination(for: URL.self) { urls, _ in
             let links = urls.filter { $0.scheme == "http" || $0.scheme == "https" }.map(\.absoluteString)

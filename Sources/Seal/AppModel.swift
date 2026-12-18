@@ -234,6 +234,22 @@ final class AppModel {
     // MARK: Adding downloads
 
     /// The entry point for links from outside the form: paste, drop, Services, menu bar and sharing.
+    /// Downloads asked for from a browser extension. Its bridge leaves them in a folder only this user can
+    /// write to, so unlike a seal:// link they can start without asking again.
+    func drainInbox() {
+        let folder = Self.support.appending(path: "inbox")
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.pathExtension == "json" {
+            let request = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(BrowserRequest.self, from: $0) }
+            try? FileManager.default.removeItem(at: file)
+            guard let request, let link = request.link else { continue }
+            var chosen = request.apply(to: options)
+            chosen.incognito = privateMode
+            enqueue([DownloadTask(url: link, kind: .media(playlistIndex: nil), options: chosen)])
+            section = .downloads
+        }
+    }
+
     func quickDownload(_ links: [String], alwaysAsk: Bool = false) {
         guard !links.isEmpty else { return }
         if askBeforeDownload || alwaysAsk {

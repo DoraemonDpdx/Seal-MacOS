@@ -11,13 +11,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.applyAppearance()
         Notifier.shared.start()
         SystemIcon.shared.start()
+        BrowserSetup.shared.repair()
+        model.drainInbox()
+        // Come to the front when opened by hand; stay back when a browser only handed over a download.
+        if model.queue.isEmpty { NSApp.activate() }
     }
 
     /// seal://download?url=… from the share extension, a bookmarklet or Shortcuts. Any web page can
     /// open such a link, so it always shows the options and never starts a download by itself.
     func application(_ application: NSApplication, open urls: [URL]) {
+        if urls.contains(where: { $0.scheme == "seal" && $0.host() == "inbox" }) { model.drainInbox() }
         let links = urls.flatMap { url -> [String] in
-            guard url.scheme == "seal",
+            guard url.scheme == "seal", url.host() == "download",
                   let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return [] }
             return items.filter { $0.name == "url" }.flatMap { Links.extract(from: $0.value ?? "") }
         }
@@ -53,6 +58,7 @@ struct SealApp: App {
                 .frame(minWidth: 900, minHeight: 620)
         }
         .windowStyle(.hiddenTitleBar)
+        .restorationBehavior(.disabled)
         .defaultSize(width: 1040, height: 700)
         .handlesExternalEvents(matching: [])
         .commands {
