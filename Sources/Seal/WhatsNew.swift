@@ -15,15 +15,13 @@ struct ReleaseNote {
     let features: [Feature]
 
     static let latest = ReleaseNote(
-        id: "0.3.0",
-        intro: "Seal now lives in your browser and in more share menus.",
+        id: "0.3.1",
+        intro: "Seal can now set up ffmpeg for you.",
         features: [
-            .init(symbol: "puzzlepiece.extension", title: "Browser Extensions",
-                  text: "For Safari, Chrome and other Chromium browsers, and Firefox."),
-            .init(symbol: "number.circle", title: "Videos at a Glance",
-                  text: "The Seal button shows how many videos are on the page. Click it to download."),
-            .init(symbol: "square.and.arrow.up", title: "Share From More Places",
-                  text: "Seal is offered whenever something is shared, and picks out the link."),
+            .init(symbol: "arrow.down.app", title: "Install ffmpeg in One Click",
+                  text: "If your Mac doesn’t have it, Seal downloads it and checks it before use."),
+            .init(symbol: "checkmark.seal", title: "See It in Settings",
+                  text: "Settings now shows whether ffmpeg is ready and where it is."),
         ])
 
     static let seenKey = "seenReleaseNote"
