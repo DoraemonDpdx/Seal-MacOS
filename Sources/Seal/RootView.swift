@@ -4,16 +4,16 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(ReleaseNote.seenKey) private var seen = ""
-    @AppStorage("browsersOnboarded") private var onboarded = false
+    @AppStorage("setupDone") private var onboarded = false
     @Namespace private var selection
 
     private enum Welcome: Int, Identifiable {
-        case notes, browsers
+        case notes, setup
         var id: Int { rawValue }
     }
 
     private var welcome: Welcome? {
-        seen != ReleaseNote.latest.id ? .notes : onboarded ? nil : .browsers
+        seen != ReleaseNote.latest.id ? .notes : onboarded ? nil : .setup
     }
 
     private func dismissWelcome() {
@@ -48,8 +48,8 @@ struct RootView: View {
         .sheet(item: Binding(get: { welcome }, set: { if $0 == nil { dismissWelcome() } })) { step in
             switch step {
             case .notes: WhatsNewView(note: .latest, done: dismissWelcome)
-            case .browsers:
-                BrowserOnboarding(done: dismissWelcome)
+            case .setup:
+                Onboarding(done: dismissWelcome)
                     .environment(model)
             }
         }
@@ -100,6 +100,13 @@ struct RootView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer()
+            if let release = Updater.shared.available {
+                Button { model.section = .settings } label: {
+                    Label("Update to \(release.version)", systemImage: "arrow.down.app").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.pill)
+                .padding(.bottom, 4)
+            }
             Button { model.newDownload() } label: {
                 Label("New Download", systemImage: "plus").frame(maxWidth: .infinity)
             }

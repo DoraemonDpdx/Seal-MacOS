@@ -37,6 +37,14 @@ final class BrowserSetup {
         try? await SFSafariApplication.showPreferencesForExtension(withIdentifier: safariExtension)
     }
 
+    func openSafariExtensions() {
+        Task { await Self.showSafariSettings() }
+    }
+
+    func openSafari() {
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") { open(app) }
+    }
+
     private nonisolated static let safariExtension = "com.doraemondpdx.seal-macos.safari"
 
     /// Brings copies made by an earlier version of Seal, or for an app that has since moved, up to date.
@@ -71,11 +79,7 @@ final class BrowserSetup {
         do {
             switch browser.engine {
             case .safari:
-                Task { await Self.showSafariSettings() }
-                return ["In Safari Settings → Advanced, turn on “Show features for web developers”.",
-                        "In the Developer tab, turn on “Allow unsigned extensions”. Safari asks again after it restarts.",
-                        "Quit Safari and open it again.",
-                        "In Safari Settings → Extensions, turn on Seal and allow it on websites."]
+                return []  // Safari has its own step-by-step guide.
             case .chromium:
                 try prepare(browser)
                 open(app)
@@ -112,6 +116,7 @@ final class BrowserSetup {
 struct BrowserList: View {
     private let setup = BrowserSetup.shared
     @State private var steps: (browser: String, lines: [String])?
+    @State private var showingSafariGuide = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -132,6 +137,7 @@ struct BrowserList: View {
                                 .help("Share the extension")
                         }
                         Button(setup.connected.contains(browser.id) ? "Reinstall" : "Install") {
+                            if browser.engine == .safari { showingSafariGuide = true; return }
                             let lines = setup.install(browser, app: app)
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
                                 steps = (browser.id, lines)
@@ -149,6 +155,7 @@ struct BrowserList: View {
             }
             if setup.installedBrowsers.isEmpty { Text("No supported browser found.").caption() }
         }
+        .sheet(isPresented: $showingSafariGuide) { SafariGuide { showingSafariGuide = false } }
         .task {
             // The extension reports in as soon as the browser loads it.
             while !Task.isCancelled {
@@ -156,35 +163,5 @@ struct BrowserList: View {
                 try? await Task.sleep(for: .seconds(1.5))
             }
         }
-    }
-}
-
-struct BrowserOnboarding: View {
-    let done: () -> Void
-    private let setup = BrowserSetup.shared
-
-    private var anyInstalled: Bool { setup.installedBrowsers.contains { setup.connected.contains($0.browser.id) } }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "puzzlepiece.extension").font(.system(size: 34, weight: .light)).foregroundStyle(.tint)
-                .frame(width: 76, height: 76).liquidGlass(Circle())
-                .padding(.top, 24)
-                .accessibilityHidden(true)
-            Text("Add Seal to Your Browsers").font(.system(size: 18, weight: .bold))
-            Text("The Seal button shows how many videos a page has and downloads them from there.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-            ScrollView { BrowserList().card().padding(.horizontal, 20) }
-            Group {
-                if anyInstalled {
-                    Button(action: done) { Text("Finish").frame(width: 220) }.buttonStyle(.pillProminent)
-                } else {
-                    Button(action: done) { Text("Skip").frame(width: 220) }.buttonStyle(.pill)
-                }
-            }
-            .padding(.bottom, 20)
-        }
-        .frame(width: 520, height: 580)
     }
 }

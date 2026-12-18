@@ -99,6 +99,12 @@ So far Safari is the only one confirmed in a real browser.
 </tr>
 </table>
 
+### Safari setup, step by step
+
+Press **Install** next to Safari and Seal walks you through it, one screen at a time.
+
+<p align="center"><img src="docs/images/safari-guide.png" width="430" alt="Step 3 of the Safari guide: turning on Allow unsigned extensions"></p>
+
 <p align="center">
 <img src="docs/images/onboarding.png" width="430" alt="The first-run screen for adding Seal to your browsers">
 <img src="docs/images/browsers.png" width="430" alt="Browser settings with Safari installed">
@@ -129,6 +135,10 @@ To use Seal from the share menu, turn it on in **System Settings → General →
 - Incognito downloads are left out of History.
 - Cookies you add are kept in a file only your user account can read.
 - A `seal://` link from a web page always shows the options first and never starts a download by itself.
+
+## Updates
+
+Seal checks this repository's releases once a day and offers to install a newer version. It verifies the download's checksum first. You can turn the check off in Settings.
 
 ## Build it yourself
 

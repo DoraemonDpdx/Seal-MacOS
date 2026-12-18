@@ -56,10 +56,15 @@ struct SettingsView: View {
             GlassField(prompt: "File name template", text: $model.options.outputTemplate, symbol: "textformat")
         }
         section("Queue and Privacy") {
-            HStack {
-                Text("At once")
-                GlassSlider("Simultaneous downloads", value: $model.maxConcurrent, in: 1...8)
-                Text("\(model.maxConcurrent)").monospacedDigit().frame(width: 24)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Simultaneous downloads")
+                    GlassSlider("Simultaneous downloads", value: $model.maxConcurrent, in: 1...8)
+                    Text("\(model.maxConcurrent)").monospacedDigit().frame(width: 24)
+                }
+                Text(model.maxConcurrent == 1 ? "One download runs at a time. The rest wait their turn."
+                     : "Up to \(model.maxConcurrent) downloads run at the same time. The rest wait their turn.")
+                    .caption()
             }
             Toggle("Incognito by default", isOn: $model.privateMode)
             Toggle("Skip anything downloaded before", isOn: $model.options.useDownloadArchive)
@@ -69,7 +74,13 @@ struct SettingsView: View {
             Toggle("When a download fails", isOn: $model.notifyFailed)
             Toggle("Play a sound", isOn: $model.notificationSound)
         }
+        section("Updates") { UpdateSettings() }
         section("ffmpeg") { FFmpegStatus() }
+        section("Setup") {
+            ShareStatus()
+            Button("Run Setup Again") { UserDefaults.standard.set(false, forKey: "setupDone") }
+                .buttonStyle(.pill)
+        }
         section("yt-dlp") {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

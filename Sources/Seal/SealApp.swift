@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SystemIcon.shared.start()
         BrowserSetup.shared.repair()
         model.drainInbox()
+        Updater.shared.start()
         // Come to the front when opened by hand; stay back when a browser only handed over a download.
         if model.queue.isEmpty { NSApp.activate() }
     }
@@ -75,6 +76,12 @@ struct SealApp: App {
                     .keyboardShortcut("n")
                 Button("Quick Download from Clipboard") { delegate.model.quickDownload(delegate.model.clipboardLinks) }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
+            }
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    delegate.model.section = .settings
+                    Task { await Updater.shared.check() }
+                }
             }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { delegate.model.section = .settings }
