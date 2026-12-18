@@ -7,67 +7,74 @@ struct CommandsView: View {
     @State private var links = ""
 
     var body: some View {
-        HSplitView {
-            VStack(spacing: 0) {
-                List(model.templates, selection: $selected) { Text($0.name).tag($0.id) }
-                Divider()
-                HStack {
-                    Button("Add", systemImage: "plus") {
-                        let template = CommandTemplate(name: "New Template", text: "")
-                        model.templates.append(template)
-                        selected = template.id
-                    }
-                    Button("Delete", systemImage: "minus") {
-                        model.templates.removeAll { $0.id == selected }
-                        selected = model.templates.first?.id
-                    }
-                    .disabled(selected == nil)
-                    Spacer()
+        VStack(spacing: 0) {
+            PageHeader(title: "Commands", subtitle: "Your own yt-dlp option sets") {
+                Button("New Template") {
+                    let template = CommandTemplate(name: "New Template", text: "")
+                    model.templates.append(template)
+                    selected = template.id
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .padding(8)
+                .buttonStyle(.pill)
             }
-            .frame(minWidth: 150, idealWidth: 180, maxWidth: 260)
+            HStack(alignment: .top, spacing: 12) {
+                ScrollView {
+                    VStack(spacing: 4) {
+                        ForEach(model.templates) { template in
+                            Button { selected = template.id } label: {
+                                Text(template.name).lineLimit(1)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 10).frame(height: 30)
+                                    .background(.primary.opacity(selected == template.id ? 0.12 : 0), in: Capsule())
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(width: 180)
+                .card(padding: 8)
 
-            if let index = model.templates.firstIndex(where: { $0.id == selected }) {
-                editor(index)
-            } else {
-                ContentUnavailableView("Select a Template", systemImage: "terminal")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let template = model.templates.first(where: { $0.id == selected }) {
+                    editor(template)
+                } else {
+                    EmptyState(title: "No Template Selected", symbol: "terminal", message: "Make one to run your own options.")
+                }
             }
+            .padding(20)
         }
         .onAppear { selected = selected ?? model.templates.first?.id }
     }
 
-    private func editor(_ index: Int) -> some View {
-        @Bindable var model = model
-        let template = model.templates[index]
-        return Form {
-            TextField("Name", text: Binding(
-                get: { template.name }, set: { value in update(template.id) { $0.name = value } }))
-            VStack(alignment: .leading) {
-                Text("yt-dlp options, one per line")
-                TextEditor(text: Binding(
-                    get: { template.text }, set: { value in update(template.id) { $0.text = value } }))
-                    .font(.body.monospaced())
-                    .frame(minHeight: 140)
-                Text("A template can run any command through --exec. Only paste templates you trust.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            TextField("Links", text: $links, axis: .vertical).lineLimit(2...4)
+    private func editor(_ template: CommandTemplate) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Spacer()
+                GlassField(prompt: "Name", text: Binding(
+                    get: { template.name }, set: { value in update(template.id) { $0.name = value } }))
+                GlassIconButton("Delete Template", "trash") {
+                    model.templates.removeAll { $0.id == template.id }
+                    selected = model.templates.first?.id
+                }
+            }
+            TextEditor(text: Binding(
+                get: { template.text }, set: { value in update(template.id) { $0.text = value } }))
+                .font(.system(size: 12, design: .monospaced))
+                .scrollContentBackground(.hidden)
+                .padding(8)
+                .background(.primary.opacity(0.06), in: .rect(cornerRadius: 10))
+                .frame(minHeight: 160)
+            Text("One option per line. A template can run any command through --exec, so only paste ones you trust.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                GlassField(prompt: "Links to run it on", text: $links, symbol: "link")
                 Button("Run") {
                     model.enqueue([DownloadTask(url: links, kind: .command(template), options: model.options)])
                     links = ""
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.pillProminent)
                 .disabled(Links.extract(from: links).isEmpty)
             }
         }
-        .formStyle(.grouped)
-        .frame(minWidth: 340, maxWidth: .infinity)
+        .card()
     }
 
     private func update(_ id: CommandTemplate.ID, _ change: (inout CommandTemplate) -> Void) {

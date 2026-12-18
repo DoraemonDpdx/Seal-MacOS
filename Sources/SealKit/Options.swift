@@ -67,6 +67,9 @@ public struct DownloadOptions: Codable, Equatable, Sendable {
     public var clipEnd = ""
     public var splitChapters = false
     public var title = ""
+    public var incognito = false
+    public var downloadPlaylist = false
+    public var customDirectory = ""
 
     public init() {}
 

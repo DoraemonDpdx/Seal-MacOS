@@ -23,7 +23,7 @@ public struct MediaFormat: Decodable, Identifiable, Hashable, Sendable {
     }
 }
 
-public struct MediaInfo: Decodable, Sendable {
+public struct MediaInfo: Decodable, Equatable, Sendable {
     public var type: String?
     public var id: String?
     public var title: String?
@@ -37,12 +37,16 @@ public struct MediaInfo: Decodable, Sendable {
     public var extractorKey: String?
     public var formats: [MediaFormat]?
     public var entries: [MediaInfo?]?
+    public var subtitles: [String: [Subtitle]]?
 
-    public struct Thumbnail: Decodable, Sendable { public var url: String? }
+    public struct Subtitle: Decodable, Equatable, Sendable { public var ext: String? }
+    public var subtitleLanguages: [String] { (subtitles ?? [:]).keys.filter { $0 != "live_chat" }.sorted() }
+
+    public struct Thumbnail: Decodable, Equatable, Sendable { public var url: String? }
 
     enum CodingKeys: String, CodingKey {
         case type = "_type", id, title, uploader, channel, thumbnail, thumbnails, duration
-        case webpageURL = "webpage_url", url, extractorKey = "extractor_key", formats, entries
+        case webpageURL = "webpage_url", url, extractorKey = "extractor_key", formats, entries, subtitles
     }
 
     public var isPlaylist: Bool { type == "playlist" }

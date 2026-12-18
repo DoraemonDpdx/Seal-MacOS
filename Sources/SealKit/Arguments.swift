@@ -3,6 +3,7 @@ import Foundation
 public enum Arguments {
     public static let progressPrefix = "SEALPROGRESS|"
     public static let filePrefix = "SEALFILE|"
+    public static let infoPrefix = "SEALINFO|"
 
     /// Options shared by the metadata lookup and the download.
     static func network(_ o: DownloadOptions) -> [String] {
@@ -15,9 +16,10 @@ public enum Arguments {
         return a
     }
 
-    public static func info(url: String, options o: DownloadOptions) -> [String] {
+    public static func info(url: String, options o: DownloadOptions, playlist: Bool = true) -> [String] {
         ["--ignore-config", "--flat-playlist", "--dump-single-json", "--no-warnings",
-         "--socket-timeout", "15", "-R", "2"] + network(o) + ["--", url]
+         "--socket-timeout", "15", "-R", "2",
+         playlist ? "--yes-playlist" : "--no-playlist"] + network(o) + ["--", url]
     }
 
     public static func formatSorter(_ o: DownloadOptions) -> String {
@@ -44,7 +46,9 @@ public enum Arguments {
         var a = ["--ignore-config", "--no-mtime", "--newline", "--progress", "--no-simulate",
                  "--progress-template",
                  "download:\(progressPrefix)%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+                 "--print", "before_dl:\(infoPrefix)%(.{title,uploader,channel,thumbnail,extractor_key})j",
                  "--print", "after_move:\(filePrefix)%(filepath)s"]
+        if o.incognito { a.append("--no-cache-dir") }
         a += network(o)
         if o.verbose { a.append("-v") }
         if o.restrictFilenames { a.append("--restrict-filenames") }
@@ -52,7 +56,7 @@ public enum Arguments {
         if o.rateLimitKB > 0 { a += ["-r", "\(o.rateLimitKB)K"] }
 
         if let playlistIndex { a += ["--yes-playlist", "--playlist-items", String(playlistIndex)] }
-        else { a.append("--no-playlist") }
+        else { a.append(o.downloadPlaylist ? "--yes-playlist" : "--no-playlist") }
 
         if o.useAria2c { a += ["--downloader", "aria2c"] }
         else if o.concurrentFragments > 1 { a += ["--concurrent-fragments", String(o.concurrentFragments)] }
@@ -109,7 +113,8 @@ public enum Arguments {
         if clipped { template = template.replacingOccurrences(of: ".%(ext)s", with: " [%(section_start)d-%(section_end)d].%(ext)s") }
         if playlistIndex != nil && o.subfolderPerPlaylist { template = "%(playlist)s/" + template }
         if o.subfolderPerSite { template = "%(extractor_key)s/" + template }
-        let directory = o.audioOnly ? o.audioDirectory : o.videoDirectory
+        let directory = !o.customDirectory.isEmpty ? o.customDirectory
+            : o.audioOnly ? o.audioDirectory : o.videoDirectory
         if !directory.isEmpty { a += ["-P", directory] }
 
         if o.splitChapters {

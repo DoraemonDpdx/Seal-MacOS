@@ -1,45 +1,91 @@
+import SealKit
 import SwiftUI
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var model: AppModel?
+    let model = AppModel()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        NSApp.servicesProvider = self
+        model.applyAppearance()
+        Notifier.shared.start()
+        SystemIcon.shared.start()
+    }
+
+    /// seal://download?url=… from the share extension, a bookmarklet or Shortcuts. Any web page can
+    /// open such a link, so it always shows the options and never starts a download by itself.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let links = urls.flatMap { url -> [String] in
+            guard url.scheme == "seal",
+                  let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return [] }
+            return items.filter { $0.name == "url" }.flatMap { Links.extract(from: $0.value ?? "") }
+        }
+        model.quickDownload(links, alwaysAsk: true)
+    }
+
+    /// The “Download with Seal” item in every app's Services menu.
+    @objc func downloadWithSeal(_ pasteboard: NSPasteboard, userData: String?,
+                                error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let text = [pasteboard.string(forType: .URL), pasteboard.string(forType: .string)]
+            .compactMap { $0 }.joined(separator: "\n")
+        model.quickDownload(Links.extract(from: text))
     }
 
     // Closing the window must not throw away downloads that are still going.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        (model?.activeCount ?? 0) == 0
-    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     // Downloads run in child processes, which must not outlive the app.
     func applicationWillTerminate(_ notification: Notification) {
-        model?.cancelAll()
+        model.cancelAll()
     }
 }
 
 @main
 struct SealApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @State private var model = AppModel()
 
     var body: some Scene {
         Window("Seal", id: "main") {
-            ContentView()
-                .environment(model)
-                .frame(minWidth: 720, minHeight: 580)
-                .onAppear { delegate.model = model }
+            RootView()
+                .environment(delegate.model)
+                .toggleStyle(GlassSwitchStyle())
+                .frame(minWidth: 900, minHeight: 620)
         }
-        .defaultSize(width: 920, height: 620)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1040, height: 700)
+        .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New Download…") { model.newDownload() }
+                Button("New Download…") { delegate.model.newDownload() }
                     .keyboardShortcut("n")
+                Button("Quick Download from Clipboard") { delegate.model.quickDownload(delegate.model.clipboardLinks) }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
+            }
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { delegate.model.section = .settings }
+                    .keyboardShortcut(",")
             }
         }
 
-        Settings {
-            SettingsView().environment(model)
+        MenuBarExtra("Seal", systemImage: "arrow.down.circle") {
+            MenuBarItems(model: delegate.model)
         }
+    }
+}
+
+private struct MenuBarItems: View {
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        if model.activeCount > 0 { Text("\(model.activeCount) downloading") }
+        Button("Quick Download from Clipboard") { model.quickDownload(model.clipboardLinks) }
+        Button("Open Seal") {
+            openWindow(id: "main")
+            NSApp.activate()
+        }
+        Divider()
+        Button("Quit Seal") { NSApp.terminate(nil) }
     }
 }

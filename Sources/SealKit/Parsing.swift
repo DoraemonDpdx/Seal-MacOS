@@ -3,6 +3,7 @@ import Foundation
 public enum OutputLine: Equatable, Sendable {
     case progress(fraction: Double?, speed: String, eta: String)
     case file(String)
+    case info(MediaInfo)
     case error(String)
     case other(String)
 
@@ -20,7 +21,11 @@ public enum OutputLine: Equatable, Sendable {
                 return
             }
         }
-        if line.hasPrefix(Arguments.filePrefix) {
+        if line.hasPrefix(Arguments.infoPrefix),
+           let info = try? JSONDecoder().decode(
+               MediaInfo.self, from: Data(line.dropFirst(Arguments.infoPrefix.count).utf8)) {
+            self = .info(info)
+        } else if line.hasPrefix(Arguments.filePrefix) {
             self = .file(String(line.dropFirst(Arguments.filePrefix.count)))
         } else if line.hasPrefix("ERROR:") {
             self = .error(line.dropFirst(6).trimmingCharacters(in: .whitespaces))

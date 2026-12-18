@@ -6,11 +6,14 @@ It is a port of [Seal](https://github.com/JunkFood02/Seal), the Android app by J
 ## Requirements
 
 - macOS 26 or later
-- yt-dlp and ffmpeg (aria2c is optional):
+- ffmpeg, for merging and audio conversion (aria2c is optional):
 
 ```bash
-brew install yt-dlp ffmpeg
+brew install ffmpeg
 ```
+
+yt-dlp is built into the app and can be updated from Settings. YouTube also needs a JavaScript
+runtime such as Deno (`brew install deno`).
 
 ## Build
 
@@ -18,23 +21,23 @@ brew install yt-dlp ffmpeg
 Scripts/build-app.sh
 ```
 
-The app is written to `dist/Seal.app`. It is signed ad hoc, so it is meant for the Mac that built it.
+The first build downloads the official yt-dlp release and checks its SHA-256. The app is written to
+`dist/Seal.app`. It is signed ad hoc, so it is meant for the Mac that built it.
 
 ## Features
 
-- Video or audio, with resolution, codec, audio format or an exact format ID
-- Playlists, with a choice of entries
-- Metadata, thumbnail and square cover art embedding
-- Subtitles, SponsorBlock, clips and chapter splitting
-- A download queue, a searchable library and finish notifications
-- Custom yt-dlp command templates
-- Folders, name templates, download archive, private mode
-- Proxy, rate limit, concurrent fragments, aria2c and browser cookies
+- Liquid Glass interface in light and dark, with light and dark app icons
+- Quick download from the share menu, the Services menu, the menu bar, paste or drag and drop
+- Per-download type, quality, streams, subtitles, folder, file name, clips, speed limit, cookies and more
+- Playlists, incognito downloads and custom yt-dlp command templates
+- History with links, thumbnails and files, filtered by source
+- Netscape cookies by sign-in, import or paste
+- Proxy, aria2c, IPv4 and multi-threaded downloading
+- Download notifications
 
 ## Not ported
 
-Seal's Android-only pieces (SD card, share sheet, quick download, in-app sign-in web view),
-its translations, settings backup and in-app updater.
+SponsorBlock controls, Seal's Android-only pieces, its translations, settings backup and app updater.
 
 ## Tests
 

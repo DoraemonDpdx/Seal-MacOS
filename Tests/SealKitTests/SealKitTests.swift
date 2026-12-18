@@ -61,3 +61,45 @@ import Testing
     #expect(o?.audioOnly == true)
     #expect(o?.concurrentFragments == 4)
 }
+
+@Test func sitesAreRecognisedByHost() {
+    #expect(SourceSite(link: "https://www.instagram.com/p/a") == .instagram)
+    #expect(SourceSite(link: "https://youtu.be/a") == .youtube)
+    #expect(SourceSite(link: "https://in.pinterest.com/pin/1") == .pinterest)
+    #expect(SourceSite(link: "https://notyoutube.com/a") == .other)
+}
+
+@Test func cookiesUseTheNetscapeLayout() {
+    let cookie = HTTPCookie(properties: [.domain: ".a.test", .path: "/", .name: "n", .value: "v"])!
+    let text = NetscapeCookies.text([cookie])
+    #expect(text.contains(".a.test\tTRUE\t/\tFALSE\t0\tn\tv\n"))
+    #expect(NetscapeCookies.looksValid(text))
+    #expect(!NetscapeCookies.looksValid("hello"))
+}
+
+@Test func customFolderWinsAndIncognitoSkipsTheCache() {
+    var o = DownloadOptions()
+    o.videoDirectory = "/v"
+    o.customDirectory = "/c"
+    o.incognito = true
+    let a = Arguments.download(url: "https://x.test/1", options: o)
+    #expect(a.contains("/c") && !a.contains("/v"))
+    #expect(a.contains("--no-cache-dir"))
+}
+
+@Test func bundledYtdlpReplacesOnlyOlderCopies() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: "seal-seed-\(UUID().uuidString)")
+    let resources = root.appending(path: "res")
+    try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+    func ship(_ version: String) throws {
+        try version.write(to: resources.appending(path: "yt-dlp"), atomically: true, encoding: .utf8)
+        try version.write(to: resources.appending(path: "yt-dlp.version"), atomically: true, encoding: .utf8)
+    }
+    let managed = ManagedYtdlp(folder: root.appending(path: "bin"))
+    for (shipped, expected) in [("2026.01.02", "2026.01.02"), ("2026.01.01", "2026.01.02"), ("2026.02.01", "2026.02.01")] {
+        try ship(shipped)
+        try managed.seed(from: resources)
+        #expect(try String(contentsOf: managed.binary, encoding: .utf8) == expected)
+    }
+    try FileManager.default.removeItem(at: root)
+}

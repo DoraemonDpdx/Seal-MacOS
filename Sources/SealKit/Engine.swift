@@ -11,12 +11,15 @@ public struct Tools: Sendable, Equatable {
         NSHomeDirectory() + "/.local/bin", NSHomeDirectory() + "/.deno/bin",
     ]
 
-    public static func locate(customYtdlp: String = "", searchPath: [String] = standardPath) -> Tools {
+    /// yt-dlp is taken from the custom path, then the copy Seal manages, then the system.
+    public static func locate(customYtdlp: String = "", managed: URL? = nil,
+                              searchPath: [String] = standardPath) -> Tools {
         func find(_ name: String) -> URL? {
             searchPath.map { URL(filePath: $0).appending(path: name) }
                 .first { FileManager.default.isExecutableFile(atPath: $0.path) }
         }
         var ytdlp = find("yt-dlp")
+        if let managed, FileManager.default.isExecutableFile(atPath: managed.path) { ytdlp = managed }
         if !customYtdlp.isEmpty, FileManager.default.isExecutableFile(atPath: customYtdlp) {
             ytdlp = URL(filePath: customYtdlp)
         }
@@ -40,10 +43,11 @@ private final class Lines: @unchecked Sendable {
 }
 
 public enum Engine {
-    public static func fetchInfo(url: String, options: DownloadOptions, tools: Tools) async throws -> MediaInfo {
+    public static func fetchInfo(url: String, options: DownloadOptions, playlist: Bool = true,
+                                 tools: Tools) async throws -> MediaInfo {
         guard let ytdlp = tools.ytdlp else { throw EngineError("yt-dlp is not installed.") }
         let lines = Lines()
-        let process = ToolProcess(executable: ytdlp, arguments: Arguments.info(url: url, options: options),
+        let process = ToolProcess(executable: ytdlp, arguments: Arguments.info(url: url, options: options, playlist: playlist),
                                   searchPath: tools.searchPath)
         let status = try await process.run { lines.add($0, $1) }
         try Task.checkCancellation()

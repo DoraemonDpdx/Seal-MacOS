@@ -25,6 +25,12 @@ public final class ToolProcess: @unchecked Sendable {
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
 
+        // waitUntilExit can miss the exit on a background queue and hang, so the exit is awaited through
+        // the termination handler, which has to be in place before the launch.
+        let group = DispatchGroup()
+        group.enter()
+        process.terminationHandler = { _ in group.leave() }
+
         try lock.withLock {
             if cancelled { throw CancellationError() }
             try process.run()
@@ -32,14 +38,12 @@ public final class ToolProcess: @unchecked Sendable {
 
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                let group = DispatchGroup()
                 for (pipe, isError) in [(out, false), (err, true)] {
                     DispatchQueue.global().async(group: group) {
                         Self.readLines(pipe.fileHandleForReading) { onLine($0, isError) }
                     }
                 }
                 group.notify(queue: .global()) {
-                    self.process.waitUntilExit()
                     continuation.resume(returning: self.process.terminationStatus)
                 }
             }

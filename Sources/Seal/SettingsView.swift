@@ -3,202 +3,203 @@ import SealKit
 import SwiftUI
 
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings() }
-            Tab("Format", systemImage: "film") { FormatSettings() }
-            Tab("Subtitles", systemImage: "captions.bubble") { SubtitleSettings() }
-            Tab("Network", systemImage: "network") { NetworkSettings() }
-            Tab("Tools", systemImage: "wrench.and.screwdriver") { ToolSettings() }
-        }
-        .frame(width: 560, height: 440)
-    }
-}
-
-private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("tint") private var tint = Tint.graphite
+    @State private var pane = Pane.general
+    @State private var signingIn = false
+    @State private var pastingCookies = false
+
+    private enum Pane: CaseIterable { case general, format, network, look }
 
     var body: some View {
-        @Bindable var model = model
-        Form {
-            Section("Folders") {
-                FolderRow(title: "Video", path: $model.options.videoDirectory)
-                FolderRow(title: "Audio", path: $model.options.audioDirectory)
-                Toggle("Subfolder for each website", isOn: $model.options.subfolderPerSite)
-                Toggle("Subfolder for each playlist", isOn: $model.options.subfolderPerPlaylist)
+        VStack(spacing: 0) {
+            PageHeader(title: "Settings") {
+                GlassSegments(selection: $pane, options: [
+                    (.general, "General"), (.format, "Format"), (.network, "Network"), (.look, "Look & Feel")])
+                .frame(width: 380)
             }
-            Section("Files") {
-                TextField("Name template", text: $model.options.outputTemplate)
-                Toggle("Restrict names to plain characters", isOn: $model.options.restrictFilenames)
-                Toggle("Skip anything downloaded before", isOn: $model.options.useDownloadArchive)
-            }
-            Section {
-                Stepper("Simultaneous downloads: \(model.maxConcurrent)", value: $model.maxConcurrent, in: 1...8)
-                Toggle("Private mode (keep no history)", isOn: $model.privateMode)
+            ScrollView {
+                VStack(spacing: 14) {
+                    switch pane {
+                    case .general: general
+                    case .format: format
+                    case .network: network
+                    case .look: look
+                    }
+                }
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+                .padding(20)
             }
         }
-        .formStyle(.grouped)
+        .sheet(isPresented: $signingIn) { CookieLoginView().environment(model) }
+        .sheet(isPresented: $pastingCookies) { CookiePasteView().environment(model) }
     }
-}
 
-private struct FolderRow: View {
-    let title: String
-    @Binding var path: String
+    @ViewBuilder private var general: some View {
+        @Bindable var model = model
+        section("Quick Download") {
+            Toggle(isOn: $model.askBeforeDownload) {
+                Text("Ask before downloading")
+                Text("Off: pasted and dropped links start at once with your defaults.").caption()
+            }
+            Text("Share a page to Seal, or choose “Download with Seal” from any app's Services menu. To see Seal in the share menu, turn it on in System Settings → General → Login Items & Extensions → Sharing.")
+                .caption().frame(maxWidth: .infinity, alignment: .leading)
+        }
+        section("Folders") {
+            folder("Video", $model.options.videoDirectory)
+            folder("Audio", $model.options.audioDirectory)
+            folder("Custom", $model.customFolder)
+            Toggle("Subfolder for each website", isOn: $model.options.subfolderPerSite)
+            Toggle("Subfolder for each playlist", isOn: $model.options.subfolderPerPlaylist)
+            GlassField(prompt: "File name template", text: $model.options.outputTemplate, symbol: "textformat")
+        }
+        section("Queue and Privacy") {
+            HStack {
+                Text("At once")
+                GlassSlider("Simultaneous downloads", value: $model.maxConcurrent, in: 1...8)
+                Text("\(model.maxConcurrent)").monospacedDigit().frame(width: 24)
+            }
+            Toggle("Incognito by default", isOn: $model.privateMode)
+            Toggle("Skip anything downloaded before", isOn: $model.options.useDownloadArchive)
+        }
+        section("Notifications") {
+            Toggle("When a download finishes", isOn: $model.notifyFinished)
+            Toggle("When a download fails", isOn: $model.notifyFailed)
+            Toggle("Play a sound", isOn: $model.notificationSound)
+        }
+        section("yt-dlp") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Version \(model.ytdlpVersion.isEmpty ? "unknown" : model.ytdlpVersion)")
+                    Text(model.customYtdlp.isEmpty ? "Built into Seal" : "Custom copy").caption()
+                }
+                Spacer()
+                if model.updating { ProgressView().controlSize(.small) }
+                Button("Update yt-dlp") { Task { await model.updateYtdlp() } }
+                    .buttonStyle(.pillProminent).disabled(model.updating)
+            }
+            if !model.updateMessage.isEmpty {
+                Text(model.updateMessage).font(.caption.monospaced()).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            GlassField(prompt: "Custom yt-dlp path (optional)", text: $model.customYtdlp, symbol: "wrench")
+        }
+    }
 
-    var body: some View {
-        LabeledContent(title) {
-            Text((path as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle)
-            Button("Choose…") {
+    @ViewBuilder private var format: some View {
+        @Bindable var model = model
+        section("Defaults") {
+            Toggle("Audio only", isOn: $model.options.audioOnly)
+            HStack {
+                Text("Quality")
+                Spacer()
+                GlassMenu(selection: $model.options.resolution, options: VideoResolution.allCases.map { ($0, $0.label) })
+            }
+            HStack {
+                Text("Prefer")
+                Spacer()
+                GlassMenu(selection: $model.options.videoPreset, options: VideoPreset.allCases.map { ($0, $0.label) })
+            }
+            HStack {
+                Text("Audio format")
+                Spacer()
+                GlassMenu(selection: $model.options.audioFormat, options: AudioFormat.allCases.map {
+                    ($0, $0 == .original ? "Original" : $0.rawValue.uppercased())
+                })
+            }
+            GlassField(prompt: "Custom sort fields (-S)", text: $model.options.sortingFields, symbol: "arrow.up.arrow.down")
+        }
+        section("Embedding") {
+            Toggle("Metadata", isOn: $model.options.embedMetadata)
+            Toggle("Thumbnail in video files", isOn: $model.options.embedThumbnail)
+            Toggle("Crop audio cover art to a square", isOn: $model.options.cropArtwork)
+            Toggle("Save thumbnail image", isOn: $model.options.saveThumbnail)
+            Toggle("Save video as MKV", isOn: $model.options.mergeToMKV)
+        }
+        section("Subtitles") {
+            Toggle("Download subtitles", isOn: $model.options.downloadSubtitles)
+            GlassField(prompt: "Languages", text: $model.options.subtitleLanguages, symbol: "captions.bubble")
+            Toggle("Include automatic captions", isOn: $model.options.autoSubtitles)
+            Toggle("Embed in video files", isOn: $model.options.embedSubtitles)
+        }
+    }
+
+    @ViewBuilder private var network: some View {
+        @Bindable var model = model
+        section("Connection") {
+            NetworkOptions(options: $model.options)
+            GlassField(prompt: "User agent (optional)", text: $model.options.userAgent, symbol: "person.text.rectangle")
+        }
+        section("Netscape Cookies") {
+            Text(model.options.cookieFile.isEmpty ? "No cookies file in use."
+                 : (model.options.cookieFile as NSString).abbreviatingWithTildeInPath)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Button("Sign In…") { signingIn = true }.buttonStyle(.pillProminent)
+                Button("Import File…", action: importCookies).buttonStyle(.pill)
+                Button("Paste…") { pastingCookies = true }.buttonStyle(.pill)
+                Spacer()
+                if !model.options.cookieFile.isEmpty {
+                    Button("Remove") { model.removeCookies() }.buttonStyle(.pill)
+                }
+            }
+            Text("Cookies sign you in to sites. They stay on this Mac in a file only your account can read.")
+                .caption().frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private var look: some View {
+        @Bindable var model = model
+        section("Appearance") {
+            GlassSegments(selection: $model.appearance, options: [(.system, "System"), (.light, "Light"), (.dark, "Dark")])
+        }
+        section("Window Tint") {
+            GlassSegments(selection: $tint, options: Tint.allCases.map { ($0, $0.rawValue.capitalized) })
+        }
+        section("Icon") {
+            Text("The Dock icon follows your Mac's light or dark theme.").frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).padding(.leading, 6)
+            VStack(spacing: 12) { content() }.card()
+        }
+    }
+
+    private func folder(_ title: String, _ path: Binding<String>) -> some View {
+        HStack {
+            Text(title).frame(width: 56, alignment: .leading)
+            Text(path.wrappedValue.isEmpty ? "Not set" : (path.wrappedValue as NSString).abbreviatingWithTildeInPath)
+                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Spacer()
+            GlassIconButton("Choose \(title) folder", "folder.badge.gearshape") {
                 let panel = NSOpenPanel()
                 panel.canChooseDirectories = true
                 panel.canChooseFiles = false
                 panel.canCreateDirectories = true
-                if panel.runModal() == .OK, let url = panel.url { path = url.path }
+                if panel.runModal() == .OK, let url = panel.url { path.wrappedValue = url.path }
             }
+        }
+    }
+
+    private func importCookies() {
+        let panel = NSOpenPanel()
+        panel.message = "Choose a cookies.txt in Netscape format"
+        guard panel.runModal() == .OK, let url = panel.url,
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        if !model.saveCookies(text) {
+            let alert = NSAlert()
+            alert.messageText = "That file isn't a Netscape cookies.txt"
+            alert.runModal()
         }
     }
 }
 
-private struct FormatSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Section {
-                Toggle("Download audio only by default", isOn: $model.options.audioOnly)
-                FormatPickers(options: $model.options)
-                TextField("Custom sort fields (-S)", text: $model.options.sortingFields)
-            }
-            Section("Embedding") {
-                Toggle("Metadata", isOn: $model.options.embedMetadata)
-                Toggle("Thumbnail in video files", isOn: $model.options.embedThumbnail)
-                Toggle("Crop audio artwork to a square", isOn: $model.options.cropArtwork)
-                Toggle("Save video as MKV", isOn: $model.options.mergeToMKV)
-            }
-            Section("SponsorBlock") {
-                Toggle("Remove segments", isOn: $model.options.sponsorBlock)
-                TextField("Categories", text: $model.options.sponsorBlockCategories)
-            }
-        }
-        .formStyle(.grouped)
+extension Text {
+    func caption() -> some View {
+        font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
-}
-
-private struct SubtitleSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Toggle("Download subtitles", isOn: $model.options.downloadSubtitles)
-            TextField("Languages", text: $model.options.subtitleLanguages)
-            Toggle("Include automatic captions", isOn: $model.options.autoSubtitles)
-            Toggle("Embed in video files", isOn: $model.options.embedSubtitles)
-            Picker("Convert to", selection: $model.options.subtitleFormat) {
-                ForEach(SubtitleFormat.allCases, id: \.self) {
-                    Text($0 == .original ? "Keep original" : $0.rawValue.uppercased()).tag($0)
-                }
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-private struct NetworkSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Section("Speed") {
-                Stepper("Fragments at once: \(model.options.concurrentFragments)",
-                        value: $model.options.concurrentFragments, in: 1...16)
-                Toggle("Use aria2c", isOn: $model.options.useAria2c)
-                    .disabled(model.tools.aria2c == nil && !model.options.useAria2c)
-                TextField("Limit (KB/s, 0 for none)", value: $model.options.rateLimitKB, format: .number)
-            }
-            Section("Connection") {
-                TextField("Proxy", text: $model.options.proxy, prompt: Text("socks5://127.0.0.1:1080"))
-                Toggle("Force IPv4", isOn: $model.options.forceIPv4)
-                TextField("User agent", text: $model.options.userAgent)
-            }
-            Section("Cookies") {
-                Picker("Use cookies from", selection: $model.options.cookieBrowser) {
-                    ForEach(CookieBrowser.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
-                TextField("Or a cookies.txt file", text: $model.options.cookieFile, prompt: Text("Path"))
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-private struct ToolSettings: View {
-    @Environment(AppModel.self) private var model
-    @State private var version = ""
-    @State private var output = ""
-    @State private var updating = false
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Section {
-                LabeledContent("yt-dlp", value: model.tools.ytdlp.map { "\(version)  \($0.path)" } ?? "Not found")
-                LabeledContent("ffmpeg", value: model.tools.ffmpeg?.path ?? "Not found")
-                LabeledContent("aria2c", value: model.tools.aria2c?.path ?? "Not found")
-                TextField("Custom yt-dlp path", text: $model.customYtdlp)
-                Toggle("Verbose logs", isOn: $model.options.verbose)
-            } footer: {
-                Text("Seal runs the tools installed on this Mac. Install them with “brew install yt-dlp ffmpeg”.")
-            }
-            Section {
-                HStack {
-                    Button("Update yt-dlp") { Task { await update() } }
-                        .disabled(model.tools.ytdlp == nil || updating)
-                    Button("Check Again") { model.refreshTools(); Task { await readVersion() } }
-                    if updating { ProgressView().controlSize(.small) }
-                }
-                if !output.isEmpty {
-                    Text(output).font(.caption.monospaced()).textSelection(.enabled)
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .task { await readVersion() }
-    }
-
-    private func readVersion() async {
-        guard let ytdlp = model.tools.ytdlp else { version = ""; return }
-        version = await capture(ytdlp, ["--version"])
-    }
-
-    /// Homebrew installs refuse `yt-dlp -U`, so those are upgraded through brew.
-    private func update() async {
-        guard let ytdlp = model.tools.ytdlp else { return }
-        updating = true
-        let prefix = ytdlp.deletingLastPathComponent()
-        let brew = prefix.appending(path: "brew")
-        let fromBrew = ytdlp.resolvingSymlinksInPath().path.contains("/Cellar/")
-        output = fromBrew
-            ? await capture(brew, ["upgrade", "yt-dlp"])
-            : await capture(ytdlp, ["-U"])
-        updating = false
-        await readVersion()
-    }
-
-    private func capture(_ tool: URL, _ arguments: [String]) async -> String {
-        let collected = Collected()
-        let process = ToolProcess(executable: tool, arguments: arguments, searchPath: model.tools.searchPath)
-        do { _ = try await process.run { line, _ in collected.add(line) } }
-        catch { return error.localizedDescription }
-        return collected.text
-    }
-}
-
-private final class Collected: @unchecked Sendable {
-    private let lock = NSLock()
-    private var lines: [String] = []
-    func add(_ line: String) { lock.withLock { lines.append(line) } }
-    var text: String { lock.withLock { lines.suffix(8).joined(separator: "\n") } }
 }
