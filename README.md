@@ -16,7 +16,7 @@ SwiftUI · yt-dlp built in · extensions for your browsers
 &nbsp;·&nbsp; [Browser extensions](#browser-extensions)
 &nbsp;·&nbsp; [Build it yourself](#build-it-yourself)
 
-Inspired by [Seal](https://github.com/JunkFood02/Seal) by JunkFood02 · Built by **Ayush** and **Claude**
+Inspired by [Seal](https://github.com/JunkFood02/Seal) by JunkFood02 · Built by **Dpdx** and **Claude**
 
 <img src="docs/images/history.png" width="860" alt="Seal's History page, with downloads filtered by source">
 
@@ -166,7 +166,7 @@ SponsorBlock controls, Seal's Android-only pieces, its translations, settings ba
 ## Credits and licence
 
 Inspired by [Seal](https://github.com/JunkFood02/Seal), the Android app by JunkFood02. This Mac app is
-built by Ayush and Claude. Downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with
+built by Dpdx and Claude. Downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), with
 [FFmpeg](https://ffmpeg.org) for merging and converting.
 
 GPL-3.0. See [LICENSE](LICENSE).

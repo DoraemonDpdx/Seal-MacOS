@@ -25,11 +25,11 @@ struct AboutView: View {
                     .card(padding: 22)
 
                     group("Developers") {
-                        person("Ayush", "Developer", "person.crop.circle.fill")
+                        person("Dpdx", "Developer", "person.crop.circle.fill")
                         person("Claude", "Developer · AI by Anthropic", "sparkles")
                     }
                     group("Inspired By") {
-                        link("Seal for Android", "By JunkFood02 · GPL-3.0. This Mac app is built by Ayush and Claude.",
+                        link("Seal for Android", "By JunkFood02 · GPL-3.0. This Mac app is built by Dpdx and Claude.",
                              "https://github.com/JunkFood02/Seal")
                     }
                     group("Built With") {
