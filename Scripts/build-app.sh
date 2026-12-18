@@ -20,7 +20,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$share/Contents/MacOS"
 cp "$(swift build -c release --show-bin-path)/Seal" "$app/Contents/MacOS/Seal"
 cp "$(swift build -c release --show-bin-path)/SealBridge" "$app/Contents/MacOS/SealBridge"
 cp Packaging/Info.plist "$app/Contents/Info.plist"
-cp vendor/yt-dlp vendor/yt-dlp.version "$app/Contents/Resources/"
+cp vendor/yt-dlp vendor/yt-dlp.version LICENSE "$app/Contents/Resources/"
 
 # The Icon Composer file becomes the app icon; flat renders of it let the Dock follow the system theme.
 actool_info=$(mktemp)

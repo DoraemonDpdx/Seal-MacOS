@@ -1,7 +1,7 @@
 # Seal for macOS
 
 A native SwiftUI video and audio downloader for the Mac, built on [yt-dlp](https://github.com/yt-dlp/yt-dlp).
-It is a port of [Seal](https://github.com/JunkFood02/Seal), the Android app by JunkFood02.
+Inspired by [Seal](https://github.com/JunkFood02/Seal), the Android app by JunkFood02. Built by Ayush and Claude, under GPL-3.0.
 
 ## Requirements
 

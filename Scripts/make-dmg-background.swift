@@ -69,7 +69,7 @@ func text(_ string: String, size points: CGFloat, weight: NSFont.Weight, x: CGFl
 text("Seal \(version)", size: 23, weight: .medium, x: 78, y: 392)
 text("Drag Seal to Applications", size: 12, weight: .regular, x: 626, y: 392, right: true)
 text("SEAL FOR MACOS", size: 11.5, weight: .semibold, x: 79, y: 436)
-text("BUILT ON SEAL BY JUNKFOOD02 · GPL-3.0", size: 11.5, weight: .semibold, x: 626, y: 436, right: true)
+text("INSPIRED BY SEAL BY JUNKFOOD02 · BUILT BY AYUSH & CLAUDE", size: 11.5, weight: .semibold, x: 626, y: 436, right: true)
 
 NSGraphicsContext.current?.flushGraphics()
 try bitmap.representation(using: .png, properties: [:])!.write(to: out)

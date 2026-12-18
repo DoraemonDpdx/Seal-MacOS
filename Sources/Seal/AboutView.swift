@@ -28,8 +28,11 @@ struct AboutView: View {
                         person("Ayush", "Developer", "person.crop.circle.fill")
                         person("Claude", "Developer · AI by Anthropic", "sparkles")
                     }
-                    group("Built On") {
-                        link("Seal for Android", "The original app, by JunkFood02 · GPL-3.0", "https://github.com/JunkFood02/Seal")
+                    group("Inspired By") {
+                        link("Seal for Android", "By JunkFood02 · GPL-3.0. This Mac app is built by Ayush and Claude.",
+                             "https://github.com/JunkFood02/Seal")
+                    }
+                    group("Built With") {
                         link("yt-dlp", "Does the downloading", "https://github.com/yt-dlp/yt-dlp")
                         link("FFmpeg", "Merges and converts", "https://ffmpeg.org")
                     }
