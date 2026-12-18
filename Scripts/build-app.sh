@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # An Apple certificate, if this Mac has one, so Safari accepts the extension. Otherwise "-" (ad hoc).
-identity=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')
+# SEAL_SIGN_IDENTITY=- signs ad hoc, so that a build to be published carries no personal certificate.
+identity=${SEAL_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')}
 identity=${identity:--}
 
 Scripts/fetch-ytdlp.sh
@@ -19,6 +20,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$share/Contents/MacOS"
 
 cp "$(swift build -c release --show-bin-path)/Seal" "$app/Contents/MacOS/Seal"
 cp "$(swift build -c release --show-bin-path)/SealBridge" "$app/Contents/MacOS/SealBridge"
+# The symbol table records the full source paths of the machine that built them.
+strip -S -x "$app/Contents/MacOS/Seal" "$app/Contents/MacOS/SealBridge"
 cp Packaging/Info.plist "$app/Contents/Info.plist"
 cp vendor/yt-dlp vendor/yt-dlp.version LICENSE "$app/Contents/Resources/"
 

@@ -115,6 +115,9 @@ So far Safari is the only one confirmed in a real browser.
    in Seal. It downloads version 9.1 from [Martin Riedl's builds](https://ffmpeg.martin-riedl.de) and checks
    its SHA-256. A copy you already have, such as from `brew install ffmpeg`, is used instead.
 
+The downloads are signed without a certificate, so Safari lists the extension only after you turn on
+**Develop → Allow unsigned extensions**. Building it yourself with your own Apple certificate avoids that.
+
 **You need** a Mac with Apple silicon and macOS 26 or later. YouTube also needs a JavaScript runtime such
 as Deno (`brew install deno`). aria2c is optional.
 
