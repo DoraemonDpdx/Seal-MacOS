@@ -101,7 +101,7 @@ So far Safari is the only one confirmed in a real browser.
 
 ### Safari setup, step by step
 
-Press **Install** next to Safari and Seal walks you through it, one screen at a time.
+Press **Install** next to Safari, Chrome or another Chromium browser and Seal walks you through it, one screen at a time.
 
 <p align="center"><img src="docs/images/safari-guide.png" width="430" alt="Step 3 of the Safari guide: turning on Allow unsigned extensions"></p>
 

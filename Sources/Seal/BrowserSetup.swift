@@ -60,7 +60,7 @@ final class BrowserSetup {
     /// The folder the browser loads the extension from. It stays put, unlike the app bundle.
     func folder(for engine: BrowserEngine) -> URL { extensions.appending(path: engine.rawValue) }
 
-    private func prepare(_ browser: Browser) throws {
+    func prepare(_ browser: Browser) throws {
         guard let resources = Bundle.main.resourceURL,
               let bridge = Bundle.main.url(forAuxiliaryExecutable: "SealBridge"),
               let manifest = browser.hostManifestURL(applicationSupport: applicationSupport)
@@ -78,15 +78,8 @@ final class BrowserSetup {
     func install(_ browser: Browser, app: URL) -> [String] {
         do {
             switch browser.engine {
-            case .safari:
-                return []  // Safari has its own step-by-step guide.
-            case .chromium:
-                try prepare(browser)
-                open(app)
-                NSWorkspace.shared.activateFileViewerSelecting([folder(for: .chromium)])
-                return ["In \(browser.name), go to the address chrome://extensions.",
-                        "Turn on “Developer mode” (top right).",
-                        "Drag the highlighted “chromium” folder onto that page."]
+            case .safari, .chromium:
+                return []  // Safari and Chromium browsers have their own step-by-step guides.
             case .firefox:
                 try prepare(browser)
                 open(app)
@@ -100,7 +93,7 @@ final class BrowserSetup {
         }
     }
 
-    private func open(_ app: URL) {
+    func open(_ app: URL) {
         NSWorkspace.shared.openApplication(at: app, configuration: .init())
     }
 
@@ -112,11 +105,19 @@ final class BrowserSetup {
     }
 }
 
+/// The browser whose guide is open.
+private struct ChromiumTarget: Identifiable {
+    let browser: Browser
+    let app: URL
+    var id: String { browser.id }
+}
+
 /// Every browser on this Mac with its icon, an install button and a share button.
 struct BrowserList: View {
     private let setup = BrowserSetup.shared
     @State private var steps: (browser: String, lines: [String])?
     @State private var showingSafariGuide = false
+    @State private var chromium: ChromiumTarget?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -138,6 +139,7 @@ struct BrowserList: View {
                         }
                         Button(setup.connected.contains(browser.id) ? "Reinstall" : "Install") {
                             if browser.engine == .safari { showingSafariGuide = true; return }
+                            if browser.engine == .chromium { chromium = .init(browser: browser, app: app); return }
                             let lines = setup.install(browser, app: app)
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
                                 steps = (browser.id, lines)
@@ -156,6 +158,9 @@ struct BrowserList: View {
             if setup.installedBrowsers.isEmpty { Text("No supported browser found.").caption() }
         }
         .sheet(isPresented: $showingSafariGuide) { SafariGuide { showingSafariGuide = false } }
+        .sheet(item: $chromium) { target in
+            ChromeGuide(browser: target.browser, app: target.app) { chromium = nil }
+        }
         .task {
             // The extension reports in as soon as the browser loads it.
             while !Task.isCancelled {

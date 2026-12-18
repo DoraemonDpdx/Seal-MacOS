@@ -269,7 +269,8 @@ private struct SafariPicture: View {
     }
 }
 
-private extension View {
+extension View {
+    /// Marks the thing to click in a guide's picture.
     func ringed() -> some View {
         overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.tint, lineWidth: 2.5) }
     }

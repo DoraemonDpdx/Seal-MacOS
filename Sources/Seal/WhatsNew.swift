@@ -15,17 +15,13 @@ struct ReleaseNote {
     let features: [Feature]
 
     static let latest = ReleaseNote(
-        id: "0.3.3",
-        intro: "Setting up Seal is easier, and it can now keep itself up to date.",
+        id: "0.3.4",
+        intro: "Adding Seal to Chrome now takes four clear steps.",
         features: [
-            .init(symbol: "arrow.down.app", title: "Updates From GitHub",
-                  text: "Seal checks for a new version each day and installs it when you ask."),
-            .init(symbol: "checklist", title: "Step-by-Step Setup",
-                  text: "Set up ffmpeg, the share menu and your browsers one screen at a time."),
-            .init(symbol: "safari", title: "A Guide for Safari",
-                  text: "Pictures show where to click to add the extension."),
-            .init(symbol: "arrow.down.circle", title: "Clearer Queue Setting",
-                  text: "“At once” is now “Simultaneous downloads”."),
+            .init(symbol: "puzzlepiece.extension", title: "A Guide for Chrome",
+                  text: "Pictures show where to click, in Chrome, Edge, Brave and other Chromium browsers."),
+            .init(symbol: "doc.on.clipboard", title: "Less Typing",
+                  text: "Seal copies the address of the Extensions page and finds the folder for you."),
         ])
 
     static let seenKey = "seenReleaseNote"

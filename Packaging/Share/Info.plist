@@ -7,8 +7,8 @@
     <key>CFBundleIdentifier</key><string>com.doraemondpdx.seal-macos.share</string>
     <key>CFBundleExecutable</key><string>SealShare</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>0.3.3</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleShortVersionString</key><string>0.3.4</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSExtension</key>
     <dict>
