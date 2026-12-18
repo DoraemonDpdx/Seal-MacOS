@@ -15,6 +15,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             components.scheme = "seal"
             components.host = "download"
             components.queryItems = [URLQueryItem(name: "url", value: link)]
+                + ["referer", "title"].compactMap { key in
+                    (message?[key] as? String).map { URLQueryItem(name: key, value: $0) }
+                }
             if let url = components.url { opened = NSWorkspace.shared.open(url) }
         }
         let response = NSExtensionItem()

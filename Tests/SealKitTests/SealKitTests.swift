@@ -157,3 +157,44 @@ func installsThePublishedFFmpeg() async throws {
         #expect(status == 0)
     }
 }
+
+@Test func picksThePlaylistOverSegmentsAndFiles() {
+    let found = ["https://a.test/clip.mp4", "https://a.test/s/seg1.ts", "https://a.test/s/720.m3u8",
+                 "https://a.test/s/master.m3u8?token=1"].map { MediaStream(url: $0, referer: "https://a.test:8443/watch") }
+    let best = MediaStream.best(found)
+    #expect(best?.url == "https://a.test/s/master.m3u8?token=1")
+    #expect(MediaStream.best([found[1]]) == nil)
+    let arguments = best?.redirect(["-o", "x", "--", "https://a.test/page"]) ?? []
+    #expect(arguments.suffix(2) == ["--", best!.url])
+    #expect(arguments.contains("Origin:https://a.test:8443"))
+}
+
+/// Loads a real page in WebKit, so it only runs when `SEAL_E2E_STREAM_PAGE` names one with a stream on it.
+@MainActor
+@Test(.enabled(if: ProcessInfo.processInfo.environment["SEAL_E2E_STREAM_PAGE"] != nil))
+func findsAStreamAPageLoadsByItself() async throws {
+    let page = URL(string: ProcessInfo.processInfo.environment["SEAL_E2E_STREAM_PAGE"]!)!
+    let stream = try #require(await PageSniffer.find(on: page, privately: true))
+    print("FOUND \(stream.url) | referer \(stream.referer) | title \(stream.title)")
+    let arguments = stream.redirect(Arguments.download(url: page.absoluteString, options: {
+        var options = DownloadOptions()
+        options.videoDirectory = ProcessInfo.processInfo.environment["SEAL_E2E_STREAM_OUT"]!
+        options.title = stream.title
+        return options
+    }()))
+    let tools = Tools.locate(searchPath: Tools.standardPath)
+    let ytdlp = URL(filePath: ProcessInfo.processInfo.environment["SEAL_E2E_YTDLP"]!)
+    let process = ToolProcess(executable: ytdlp, arguments: arguments, searchPath: tools.searchPath)
+    let status = try await process.run { line, isError in if isError { print(line) } }
+    #expect(status == 0)
+}
+
+@Test func takesAStreamFromTheBrowserOnlyWithItsPage() throws {
+    let body = #"{"type":"download","url":"https://a.test/v/master.m3u8","referer":"https://a.test/watch","title":"Clip"}"#
+    let request = try JSONDecoder().decode(BrowserRequest.self, from: Data(body.utf8))
+    #expect(request.stream?.referer == "https://a.test/watch")
+    #expect(request.stream?.title == "Clip")
+    #expect(MediaStream.sent(url: "https://a.test/page.html", referer: "https://a.test/", title: nil) == nil)
+    #expect(MediaStream.sent(url: "https://a.test/a.m3u8", referer: "file:///etc/hosts", title: nil) == nil)
+    #expect(MediaStream.sent(url: "https://a.test/a.m3u8", referer: nil, title: nil) == nil)
+}

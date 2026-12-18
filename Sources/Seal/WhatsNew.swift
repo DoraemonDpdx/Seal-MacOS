@@ -15,13 +15,13 @@ struct ReleaseNote {
     let features: [Feature]
 
     static let latest = ReleaseNote(
-        id: "0.3.1",
-        intro: "Seal can now set up ffmpeg for you.",
+        id: "0.3.2",
+        intro: "Seal can now find video that plays inside a page’s own player.",
         features: [
-            .init(symbol: "arrow.down.app", title: "Install ffmpeg in One Click",
-                  text: "If your Mac doesn’t have it, Seal downloads it and checks it before use."),
-            .init(symbol: "checkmark.seal", title: "See It in Settings",
-                  text: "Settings now shows whether ffmpeg is ready and where it is."),
+            .init(symbol: "play.rectangle.on.rectangle", title: "Streams From Any Player",
+                  text: "When a link alone isn’t enough, Seal looks through the page for its stream."),
+            .init(symbol: "puzzlepiece.extension", title: "Send Streams From Your Browser",
+                  text: "M3U8 and DASH video now appears in the Seal button. Protected video isn’t supported."),
         ])
 
     static let seenKey = "seenReleaseNote"

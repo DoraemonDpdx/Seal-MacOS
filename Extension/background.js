@@ -14,6 +14,11 @@ function badge(tabId, count) {
 
 api.runtime.onMessage.addListener((message, sender) => {
   if (message?.type === "count" && sender.tab) badge(sender.tab.id, message.count);
+  // A stream seen inside a frame is passed up to the page, which keeps the list.
+  if (message?.type === "stream" && sender.tab) {
+    const found = { type: "found", url: message.url, referer: sender.url };
+    Promise.resolve(api.tabs.sendMessage(sender.tab.id, found, { frameId: 0 })).catch(() => {});
+  }
 });
 
 // Sites that change page without reloading keep the same content script, so ask it to count again.

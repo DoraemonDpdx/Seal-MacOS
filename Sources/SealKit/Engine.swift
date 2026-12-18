@@ -49,10 +49,12 @@ private final class Lines: @unchecked Sendable {
 
 public enum Engine {
     public static func fetchInfo(url: String, options: DownloadOptions, playlist: Bool = true,
-                                 tools: Tools) async throws -> MediaInfo {
+                                 tools: Tools, stream: MediaStream? = nil) async throws -> MediaInfo {
         guard let ytdlp = tools.ytdlp else { throw EngineError("yt-dlp is not installed.") }
         let lines = Lines()
-        let process = ToolProcess(executable: ytdlp, arguments: Arguments.info(url: url, options: options, playlist: playlist),
+        var arguments = Arguments.info(url: url, options: options, playlist: playlist)
+        if let stream { arguments = stream.redirect(arguments) }
+        let process = ToolProcess(executable: ytdlp, arguments: arguments,
                                   searchPath: tools.searchPath)
         let status = try await process.run { lines.add($0, $1) }
         try Task.checkCancellation()

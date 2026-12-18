@@ -26,6 +26,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return [] }
             return items.filter { $0.name == "url" }.flatMap { Links.extract(from: $0.value ?? "") }
         }
+        for url in urls where url.scheme == "seal" && url.host() == "download" {
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+            if let link = value("url"),
+               let stream = MediaStream.sent(url: link, referer: value("referer"), title: value("title")) {
+                model.streams[link] = stream
+            }
+        }
         model.quickDownload(links, alwaysAsk: true)
     }
 

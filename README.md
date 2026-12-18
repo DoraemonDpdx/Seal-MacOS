@@ -33,6 +33,7 @@ Inspired by [Seal](https://github.com/JunkFood02/Seal) by JunkFood02 · Built by
 | **Every option, per download** | Quality, streams, subtitles, folder, file name, clips, speed, cookies and more |
 | **History** | Links, thumbnails and files, filtered by YouTube, Instagram, TikTok, Pinterest and others |
 | **Browser extensions** | A video count on the toolbar icon and a mini downloader behind it |
+| **Streams from players** | When a page hides its HLS or DASH stream inside its player, Seal opens it out of sight and downloads it. Protected (DRM) video is not supported |
 | **yt-dlp inside** | Nothing extra to install for it, and it updates from Settings |
 
 ## A look around
@@ -77,6 +78,9 @@ Seal follows your Mac, or you can choose one.
 
 When a page has a video, the Seal toolbar icon shows how many. Click it to choose video or audio,
 quality and subtitles, then **Download**. **All options in Seal…** opens the full panel.
+
+Streaming video (M3U8 or DASH) that a page or its embedded player loads is listed too, and is sent to
+Seal with the page it came from. Protected (DRM) video is not supported.
 
 You can also right-click a link or a video and choose **Download with Seal**.
 

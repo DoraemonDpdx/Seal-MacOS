@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Seal",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Download the video on this page with Seal for macOS.",
   "icons": {
     "16": "icons/16.png",
@@ -33,7 +33,8 @@
       "js": [
         "content.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2jR/6zdigL9ORUxe2miBe+lMn9l8RV2YYgv5qaR5fjIxabh+5XC6aOfNs5v3++2O8kKLdQj89V4w5hISIpy4qcsTKTQD2pYOx4Px+YZIm28DY/ghFUE9mB2sRPHQx5TP/0atVv9xh8pkZ6pM6/2it4jlixJzo8RNZfUqVArxkCIq4sRyaLrcxjL75eWSSmKaAf/cqh+aEbJyBklSFiv3Y72hybCfBkkLW1QdGNzx/G0YfXUHH9ljfZOXAQ2hy/2cD1jV5sc4QFQuSdXjKqlJ1jCtyb8LRFzj4Kz3VcrvS77NmeylXddjSY326rgm8fDrDsiWTOzlDSczZJG7VIT0DQIDAQAB",

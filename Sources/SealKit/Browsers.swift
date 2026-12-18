@@ -50,6 +50,9 @@ public struct Browser: Identifiable, Hashable, Sendable {
 public struct BrowserRequest: Codable, Equatable, Sendable {
     public var type: String
     public var url: String?
+    /// For a stream: the page or frame playing it, and what to call the file.
+    public var referer: String?
+    public var title: String?
     public var audioOnly: Bool?
     public var resolution: Int?
     public var subtitles: Bool?
@@ -61,6 +64,8 @@ public struct BrowserRequest: Codable, Equatable, Sendable {
         guard let url, Links.extract(from: url) == [url] else { return nil }
         return url
     }
+
+    public var stream: MediaStream? { link.flatMap { MediaStream.sent(url: $0, referer: referer, title: title) } }
 
     public func apply(to options: DownloadOptions) -> DownloadOptions {
         var o = options

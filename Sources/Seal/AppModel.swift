@@ -69,6 +69,8 @@ final class DownloadTask: Identifiable {
     var eta = ""
     var files: [String] = []
     var log: [String] = []
+    /// Set while Seal looks through the page for a stream.
+    var searching = false
     @ObservationIgnored var process: ToolProcess?
 
     init(url: String, kind: Kind, options: DownloadOptions, info: MediaInfo? = nil) {
@@ -109,6 +111,8 @@ final class AppModel {
     var templates: [CommandTemplate] { didSet { save(templates, "templates") } }
     var history: [HistoryItem] = [] { didSet { saveHistory() } }
     var queue: [DownloadTask] = []
+    /// Streams already found on pages, so a preview and its download only look once.
+    @ObservationIgnored var streams: [String: MediaStream] = [:]
     var tools = Tools.locate()
     var ytdlpVersion = ""
     var updateMessage = ""
@@ -260,6 +264,7 @@ final class AppModel {
             let request = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(BrowserRequest.self, from: $0) }
             try? FileManager.default.removeItem(at: file)
             guard let request, let link = request.link else { continue }
+            streams[link] = request.stream ?? streams[link]
             var chosen = request.apply(to: options)
             chosen.incognito = privateMode
             enqueue([DownloadTask(url: link, kind: .media(playlistIndex: nil), options: chosen)])
@@ -319,10 +324,18 @@ final class AppModel {
         }
         var arguments: [String]
         var temporary: URL?
+        var title: String?
         switch task.kind {
         case .media(let index):
-            arguments = Arguments.download(url: task.url, options: task.options, playlistIndex: index,
+            var options = task.options
+            let stream = streams[task.url]
+            if let stream, options.title.isEmpty, !stream.title.isEmpty {
+                options.title = stream.title
+                title = stream.title
+            }
+            arguments = Arguments.download(url: task.url, options: options, playlistIndex: index,
                                            archive: archivePath)
+            if let stream { arguments = stream.redirect(arguments) }
         case .command(let template):
             let file = FileManager.default.temporaryDirectory.appending(path: "seal-\(task.id.uuidString).conf")
             do { try template.text.write(to: file, atomically: true, encoding: .utf8) }
@@ -340,7 +353,11 @@ final class AppModel {
         task.process = process
         let (lines, feed) = AsyncStream.makeStream(of: String.self)
         let consumer = Task { @MainActor in
-            for await line in lines { handle(line, task) }
+            for await line in lines {
+                handle(line, task)
+                // yt-dlp only knows a stream by its file name.
+                if let title, task.title != title { task.title = title }
+            }
         }
         var failure: String?
         do {
@@ -352,6 +369,20 @@ final class AppModel {
         feed.finish()
         await consumer.value
         task.process = nil
+
+        // yt-dlp couldn't manage the page on its own, so open it and watch what its player loads.
+        if failure != nil, !process.wasCancelled, case .media(nil) = task.kind, task.files.isEmpty,
+           streams[task.url] == nil, let page = URL(string: task.url) {
+            task.searching = true
+            let stream = await PageSniffer.find(on: page, privately: incognito(task))
+            task.searching = false
+            guard task.state == .running else { return }
+            if let stream {
+                streams[task.url] = stream
+                task.log = []
+                return await run(task)
+            }
+        }
 
         if process.wasCancelled {
             task.state = .cancelled
@@ -434,6 +465,8 @@ final class AppModel {
     }
 
     func retry(_ task: DownloadTask) {
+        // A stream the browser sent is its own link; forgetting it would lose what the server expects.
+        if streams[task.url]?.url != task.url { streams[task.url] = nil }
         task.state = .queued
         task.fraction = nil
         task.files = []

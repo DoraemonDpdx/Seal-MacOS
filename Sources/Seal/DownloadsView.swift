@@ -114,7 +114,8 @@ private struct QueueCard: View {
         switch task.state {
         case .queued: "Waiting"
         case .running:
-            [task.fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "Preparing",
+            [task.fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) }
+                 ?? (task.searching ? "Looking for the video on the page" : "Preparing"),
              task.speed, task.eta.isEmpty ? "" : "\(task.eta) left"]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         case .finished: task.files.isEmpty ? "Finished" : "Finished · \(URL(filePath: task.files[0]).lastPathComponent)"

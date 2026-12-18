@@ -337,18 +337,37 @@ struct DownloadForm: View {
         request.audioOnly = kind == .audio
         let playlist = options.downloadPlaylist
         let tools = model.tools
+        let sent = model.streams[url]
         lookup = Task {
             do {
-                let result = try await Engine.fetchInfo(url: url, options: request, playlist: playlist, tools: tools)
+                var result = try await Engine.fetchInfo(url: url, options: request, playlist: playlist,
+                                                        tools: tools, stream: sent)
                 try Task.checkCancellation()
+                if let title = sent?.title, !title.isEmpty { result.title = title }
                 info = result
                 if let entries = result.entries { chosen = all(entries) }
             } catch {
                 if Task.isCancelled { return }
-                self.error = error.localizedDescription
+                if !(await findStream(on: url, options: request, tools: tools)) {
+                    if Task.isCancelled { return }
+                    self.error = error.localizedDescription
+                }
             }
             lookup = nil
         }
+    }
+
+    /// For pages yt-dlp can't read: finds the stream the page's player loads and previews that.
+    private func findStream(on url: String, options request: DownloadOptions, tools: Tools) async -> Bool {
+        guard let page = URL(string: url),
+              let stream = await PageSniffer.find(on: page, privately: request.incognito || model.privateMode),
+              var result = try? await Engine.fetchInfo(url: url, options: request, playlist: false,
+                                                       tools: tools, stream: stream),
+              !Task.isCancelled else { return false }
+        model.streams[url] = stream
+        if !stream.title.isEmpty { result.title = stream.title }
+        info = result
+        return true
     }
 
     private func download() {

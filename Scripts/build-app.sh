@@ -77,7 +77,7 @@ if [[ "${1:-}" == --install ]]; then
     rm -rf /Applications/Seal.app
     mv /Applications/.Seal-new.app /Applications/Seal.app
     lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-    "$lsregister" -u "$PWD/dist/Seal.app"
+    "$lsregister" -u "$PWD/dist/Seal.app" 2>/dev/null || true  # fails when it was never registered
     "$lsregister" -f /Applications/Seal.app
     echo "Installed /Applications/Seal.app"
 fi

@@ -6,7 +6,12 @@ let selected = 0;
 let kind = "video";
 
 const link = () => page.items[selected]?.url;
-const openSeal = () => api.tabs.create({ url: "seal://download?url=" + encodeURIComponent(link()) });
+// A stream is refused by many hosts unless Seal also says which page was playing it.
+const details = () => {
+  const referer = page.items[selected]?.referer;
+  return referer ? { url: link(), referer, title: page.title } : { url: link() };
+};
+const openSeal = () => api.tabs.create({ url: "seal://download?" + new URLSearchParams(details()).toString().replace(/\+/g, "%20") });
 
 function show() {
   const count = page.items.length;
@@ -39,7 +44,7 @@ $("download").addEventListener("click", async () => {
   $("download").disabled = true;
   try {
     const reply = await api.runtime.sendNativeMessage(HOST, {
-      type: "download", url: link(), audioOnly: kind === "audio",
+      type: "download", ...details(), audioOnly: kind === "audio",
       resolution: Number($("resolution").value), subtitles: $("subtitles").checked, playlist: $("playlist").checked,
     });
     if (!reply?.ok) throw new Error(reply?.error || "Seal did not answer.");
